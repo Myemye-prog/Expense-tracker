@@ -1,0 +1,102 @@
+[
+  {
+    "amount": 250,
+    "category": "Food",
+    "description": "Lunch at restaurant"
+  },
+  {
+    "amount": 120,
+    "category": "Transport",
+    "description": "Bus ticket"
+  },
+  {
+    "amount": 850,
+    "category": "Shopping",
+    "description": "New pair of shoes"
+  },
+  {
+    "amount": 500,
+    "category": "Groceries",
+    "description": "Weekly grocery shopping"
+  },
+  {
+    "amount": 75,
+    "category": "Food",
+    "description": "Morning coffee and snacks"
+  },
+  {
+    "amount": 1500,
+    "category": "Bills",
+    "description": "Electricity bill"
+  },
+  {
+    "amount": 300,
+    "category": "Entertainment",
+    "description": "Movie tickets"
+  },
+  {
+    "amount": 200,
+    "category": "Transport",
+    "description": "Auto fare"
+  },
+  {
+    "amount": 450,
+    "category": "Food",
+    "description": "Dinner with friends"
+  },
+  {
+    "amount": 999,
+    "category": "Shopping",
+    "description": "New backpack"
+  },
+  {
+    "amount": 350,
+    "category": "Health",
+    "description": "Pharmacy purchase"
+  },
+  {
+    "amount": 600,
+    "category": "Groceries",
+    "description": "Vegetables and fruits"
+  },
+  {
+    "amount": 199,
+    "category": "Entertainment",
+    "description": "Music streaming subscription"
+  },
+  {
+    "amount": 1000,
+    "category": "Education",
+    "description": "Programming course"
+  },
+  {
+    "amount": 180,
+    "category": "Transport",
+    "description": "Petrol expense"
+  },
+  {
+    "amount": 275,
+    "category": "Food",
+    "description": "Pizza and soft drink"
+  },
+  {
+    "amount": 700,
+    "category": "Bills",
+    "description": "Internet bill"
+  },
+  {
+    "amount": 450,
+    "category": "Personal Care",
+    "description": "Haircut and grooming"
+  },
+  {
+    "amount": 1250,
+    "category": "Shopping",
+    "description": "Clothes purchase"
+  },
+  {
+    "amount": 300,
+    "category": "Other",
+    "description": "Miscellaneous expenses"
+  }
+]
