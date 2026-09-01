@@ -1,360 +1,336 @@
 import json
+import csv
 from datetime import datetime
 from collections import Counter
-import csv
+from pathlib import Path
 
-expense = []
+DATE_FORMAT = "%d-%m-%Y"
+DATA_FILE = Path("expense.json")
 
+class ExpenseTracker:
+    def __init__(self):
+        self.expense = []
+        self.load()
 
-def load_expenses():
-    global expense
-    try:
-        with open("expense.json", "r") as file:
-            expense = json.load(file)
-        print("Expenses loaded successfully.")
-    except FileNotFoundError:
-        print("expense.json file not found.")
-    except json.JSONDecodeError:
-        print("Invalid JSON file.")
-
-
-def save_expenses():
-    try:
-        with open("expense.json", "w") as file:
-            json.dump(expense, file, indent=4)
-        print("Expenses saved successfully.")
-    except PermissionError:
-        print("Error: Permission denied.")
-    except OSError as e:
-        print(f"Error: {e}")
-    except Exception as e:
-        print(f"Unexpected error: {e}")
-
-
-def add_expense():
-    print("Adding expense...")
-    try:
-        amount = int(input("Enter the expense amount: "))
-        if amount <= 0:
-            print("Amount must be greater than 0.")
-            return
-
-        category = input("Enter the expense category: ").strip()
-        if not category:
-            print("Category can't be empty")
-            return
-
-        description = input("Enter the expense description: ").strip()
-        if not description:
-            print("Description can't be empty")
-            return
-
-        date = input("Enter the expense date (DD-MM-YYYY): ").strip()
-        if not date:
-            print("Date can't be empty")
+    def load(self):
+        if not DATA_FILE.exists():
+            print("📂 No expense.json found. Starting fresh.")
             return
 
         try:
-            datetime.strptime(date, "%d-%m-%Y")
-        except ValueError:
-            print("Please enter a valid date in DD-MM-YYYY format")
-            return
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
 
-        new_expense = {
-            "amount": amount,
-            "category": category,
-            "description": description,
-            "date": date
-        }
-
-        expense.append(new_expense)
-        print("Expense added successfully!")
-
-    except ValueError:
-        print("Please enter valid amount")
-
-
-def view_expenses():
-    if not expense:
-        print("No expense found.")
-        return
-
-    for number, i in enumerate(expense, start=1):
-        print(f"\nExpense No. {number}")
-        print(f"Amount: {i['amount']}")
-        print(f"Category: {i['category']}")
-        print(f"Description: {i['description']}")
-        print(f"Date: {i.get('date', 'No date')}")
-
-
-def delete_expense():
-    if not expense:
-        print("No expense found.")
-        return
-
-    try:
-        dlt = int(input("Enter the expense number you want to delete: "))
-        if dlt < 1 or dlt > len(expense):
-            print("Invalid expense number.")
-            return
-
-        expense.pop(dlt - 1)
-        print("Expense deleted successfully.")
-    except ValueError:
-        print("Please enter a valid expense number.")
-
-
-def total_spending():
-    if not expense:
-        print("No expense found.")
-        return
-
-    total = sum(i["amount"] for i in expense)
-    print("\n===== TOTAL SPENDING =====")
-    print(f"Total number of expenses: {len(expense)}")
-    print(f"Total spending: ₹{total:,.2f}")
-
-
-def highest_expense():
-    if not expense:
-        print("No expenses found.")
-        return
-
-    highest = max(expense, key=lambda x: x["amount"])
-    print("\n===== HIGHEST EXPENSE =====")
-    print(f"Amount: {highest['amount']}")
-    print(f"Category: {highest['category']}")
-    print(f"Description: {highest['description']}")
-    print(f"Date: {highest.get('date', 'No Date')}")
-
-
-def edit_expense():
-    if not expense:
-        print("No expenses found.")
-        return
-
-    try:
-        edit_num = int(input("\nEnter the expense number you want to edit: "))
-        if edit_num < 1 or edit_num > len(expense):
-            print("Invalid expense number.")
-            return
-
-        i = expense[edit_num - 1]
-
-        print("\nCurrent details:")
-        print(f"Amount: {i['amount']}")
-        print(f"Category: {i['category']}")
-        print(f"Description: {i['description']}")
-        print(f"Date: {i.get('date', 'No date')}")
-
-        # Amount
-        new_amount = input("Enter new amount (leave blank to keep old): ").strip()
-        if new_amount:
-            try:
-                new_amount = int(new_amount)
-                if new_amount <= 0:
-                    print("Amount must be greater than 0.")
-                    return
-                i["amount"] = new_amount
-            except ValueError:
-                print("Amount must be a number.")
+            if not isinstance(data, list):
+                print("❌ Invalid data format. Starting fresh.")
                 return
 
-        # Category
-        new_category = input("Enter new category (leave blank to keep old): ").strip()
-        if new_category:
-            i["category"] = new_category
+            self.expense = []
+            for item in data:
+                self.expense.append({
+                    "amount": float(item.get("amount", 0)),
+                    "category": str(item.get("category", "Unknown")).strip().title(),
+                    "description": str(item.get("description", "")).strip(),
+                    "date": datetime.strptime(item.get("date", ""), DATE_FORMAT)
+                })
+            print(f"✅ Loaded {len(self.expense)} expenses.")
+        except Exception as e:
+            print(f"❌ Could not load data: {e}")
+            self.expense = []
 
-        # Description
-        new_description = input("Enter new description (leave blank to keep old): ").strip()
-        if new_description:
-            i["description"] = new_description
+    def save(self):
+        try:
+            serializable = []
+            for item in self.expense:
+                serializable.append({
+                    "amount": item["amount"],
+                    "category": item["category"],
+                    "description": item["description"],
+                    "date": item["date"].strftime(DATE_FORMAT)
+                })
+            with open(DATA_FILE, "w", encoding="utf-8") as f:
+                json.dump(serializable, f, indent=4)
+            print("💾 Data saved successfully.")
+        except Exception as e:
+            print(f"❌ Could not save: {e}")
 
-        # Date
-        new_date = input("Enter new date (DD-MM-YYYY) [leave blank to keep old]: ").strip()
-        if new_date:
+    def _get_expense_number(self, item):
+        return self.expense.index(item) + 1
+
+    # ====================== ADD ======================
+    def add_expense(self):
+        try:
+            amount = float(input("💰 Enter amount: "))
+            if amount <= 0:
+                print("❌ Amount must be greater than 0.")
+                return
+
+            category = input("📁 Category: ").strip().title()
+            if not category:
+                print("❌ Category cannot be empty.")
+                return
+
+            description = input("📝 Description: ").strip()
+            if not description:
+                print("❌ Description cannot be empty.")
+                return
+
+            date_str = input("📅 Date (DD-MM-YYYY): ").strip()
+            if not date_str or not self._is_valid_date(date_str):
+                print("❌ Invalid date. Use DD-MM-YYYY.")
+                return
+
+            self.expense.append({
+                "amount": amount,
+                "category": category,
+                "description": description,
+                "date": datetime.strptime(date_str, DATE_FORMAT)
+            })
+            print("✅ Expense added successfully!")
+        except ValueError:
+            print("❌ Please enter a valid number.")
+
+    def _is_valid_date(self, date_str):
+        try:
+            datetime.strptime(date_str, DATE_FORMAT)
+            return True
+        except ValueError:
+            return False
+
+    # ====================== VIEW ======================
+    def view_expenses(self, sort_by_date: bool = True):
+        if not self.expense:
+            print("📭 No expenses found.")
+            return
+
+        if sort_by_date:
+            sorted_exp = sorted(self.expense, key=lambda x: x["date"], reverse=True)
+        else:
+            sorted_exp = self.expense
+
+        print("\n" + "="*50)
+        print("           ALL EXPENSES (newest first)")
+        print("="*50)
+        for item in sorted_exp:
+            self._print_expense(item)
+        print()
+
+    def _print_expense(self, item):
+        print(f"  #{self._get_expense_number(item)}")
+        print(f"  Amount     : ₹{item['amount']:,.2f}")
+        print(f"  Category   : {item['category']}")
+        print(f"  Description: {item['description']}")
+        print(f"  Date       : {item['date'].strftime(DATE_FORMAT)}")
+        print("-"*40)
+
+    # ====================== DELETE ======================
+    def delete_expense(self):
+        if not self.expense:
+            print("📭 No expenses.")
+            return
+        try:
+            num = int(input("Enter expense number to delete: "))
+            if num < 1 or num > len(self.expense):
+                print("❌ Invalid number.")
+                return
+
+            item = self.expense[num - 1]
+            print("\nExpense to delete:")
+            self._print_expense(item)
+
+            if input("Confirm delete? (y/n): ").strip().lower() == "y":
+                self.expense.pop(num - 1)
+                print("✅ Deleted successfully.")
+            else:
+                print("❌ Cancelled.")
+        except ValueError:
+            print("❌ Please enter a valid number.")
+
+    # ====================== EDIT ======================
+    def edit_expense(self):
+        if not self.expense:
+            print("📭 No expenses.")
+            return
+
+        try:
+            num = int(input("\nEnter expense number to edit: "))
+            if num < 1 or num > len(self.expense):
+                print("❌ Invalid number.")
+                return
+
+            item = self.expense[num - 1]
+            print("\nCurrent:")
+            self._print_expense(item)
+
+            # Amount
+            new_amt = input("New amount (blank = keep): ").strip()
+            if new_amt:
+                item["amount"] = float(new_amt)
+
+            # Category
+            new_cat = input("New category (blank = keep): ").strip().title()
+            if new_cat:
+                item["category"] = new_cat
+
+            # Description
+            new_desc = input("New description (blank = keep): ").strip()
+            if new_desc:
+                item["description"] = new_desc
+
+            # Date
+            new_date = input("New date (DD-MM-YYYY) [blank = keep]: ").strip()
+            if new_date and self._is_valid_date(new_date):
+                item["date"] = datetime.strptime(new_date, DATE_FORMAT)
+            elif new_date:
+                print("❌ Invalid date.")
+
+            print("✅ Expense updated!")
+        except ValueError:
+            print("❌ Invalid input.")
+
+    # ====================== SEARCH ======================
+    def search_expenses(self):
+        if not self.expense:
+            print("📭 No expenses.")
+            return
+
+        print("\n" + "="*40)
+        print("          SEARCH EXPENSES")
+        print("="*40)
+        print("1. By Category")
+        print("2. By Description/Keyword")
+        print("3. By Exact Date")
+        print("4. By Date Range")
+        print("5. Show All (Newest First)")
+        print("6. Back")
+
+        choice = input("\nChoose (1-6): ").strip()
+
+        if choice == "1":
+            cat = input("Category: ").strip().lower()
+            results = [i for i in self.expense if i["category"].lower() == cat]
+        elif choice == "2":
+            kw = input("Keyword: ").strip().lower()
+            results = [i for i in self.expense if kw in i["description"].lower()]
+        elif choice == "3":
+            d = input("Date (YYYY-MM-DD): ").strip()
             try:
-                datetime.strptime(new_date, "%d-%m-%Y")
-                i["date"] = new_date
+                date = datetime.strptime(d, "%Y-%m-%d")
+                results = [i for i in self.expense if i["date"].strftime("%Y-%m-%d") == d]
             except ValueError:
-                print("Invalid date format! Keeping old date.")
-
-        print("\n✅ Expense updated successfully!")
-
-    except ValueError:
-        print("Please enter a valid number.")
-
-
-def search_expenses():
-    if not expense:
-        print("No expenses found.")
-        return
-
-    print("\n===== SEARCH EXPENSES =====\n")
-    print("1. Search by Category")
-    print("2. Search by Description")
-    print("3. Search by Date (YYYY-MM-DD)")
-    print("4. Search by Date Range (YYYY-MM-DD to YYYY-MM-DD)")
-    print("5. Show All Expenses")
-    print("6. Back to Main Menu")
-
-    search_choice = input("\nEnter your choice: ").strip()
-
-    if search_choice == "1":
-        cat = input("Enter category to search: ").strip().lower()
-        results = [i for i in expense if i["category"].lower() == cat]
-        if not results:
-            print(f'No expenses found in category "{cat}"')
+                results = []
+                print("❌ Invalid date format.")
+        elif choice == "4":
+            try:
+                start = datetime.strptime(input("Start date (YYYY-MM-DD): "), "%Y-%m-%d")
+                end = datetime.strptime(input("End date (YYYY-MM-DD): "), "%Y-%m-%d")
+                results = [i for i in self.expense if start <= i["date"] <= end]
+            except ValueError:
+                results = []
+                print("❌ Invalid date.")
+        elif choice == "5":
+            self.view_expenses(sort_by_date=True)
+            return
         else:
-            print(f"\nFound {len(results)} expense(s) in category '{cat}':")
-            for i in results:
-                print_expense(i)
+            return
 
-    elif search_choice == "2":
-        desc = input("Enter description/keyword to search: ").strip().lower()
-        results = [i for i in expense if desc in i["description"].lower()]
         if not results:
-            print(f'No expenses found matching "{desc}"')
+            print(f"❌ No expenses found for your search.")
         else:
-            print(f"\nFound {len(results)} expense(s) containing '{desc}':")
-            for i in results:
-                print_expense(i)
+            print(f"\n✅ Found {len(results)} expense(s). Showing newest first:")
+            for i in sorted(results, key=lambda x: x["date"], reverse=True):
+                self._print_expense(i)
 
-    elif search_choice == "3":
-        date_str = input("Enter date (YYYY-MM-DD): ").strip()
-        try:
-            search_date = datetime.strptime(date_str, "%Y-%m-%d")
-            results = [i for i in expense if i["date"] == date_str]
-            if not results:
-                print(f'No expenses on {date_str}')
+    # ====================== DASHBOARD ======================
+    def summary_dashboard(self):
+        if not self.expense:
+            print("📭 No expenses yet!")
+            return
+
+        total = sum(e["amount"] for e in self.expense)
+        avg = total / len(self.expense)
+
+        highest = max(self.expense, key=lambda x: x["amount"])
+        lowest = min(self.expense, key=lambda x: x["amount"])
+
+        cat_counts = Counter(e["category"] for e in self.expense)
+        most_common = cat_counts.most_common(1)
+
+        print("\n" + "="*50)
+        print("          EXPENSE SUMMARY DASHBOARD")
+        print("="*50)
+        print(f"📊 Total expenses    : {len(self.expense)}")
+        print(f"💰 Total spending    : ₹{total:,.2f}")
+        print(f"📈 Average per expense : ₹{avg:,.2f}")
+        print(f"🏆 Highest expense   : ₹{highest['amount']:,.2f} ({highest['category']})")
+        print(f"📉 Lowest expense    : ₹{lowest['amount']:,.2f} ({lowest['category']})")
+        print(f"🔥 Most common cat   : {most_common[0][0]} ({most_common[0][1]} times)")
+        print("="*50)
+
+    # ====================== MAIN MENU ======================
+    def run(self):
+        while True:
+            print("\n" + "="*50)
+            print("            EXPENSE TRACKER")
+            print("="*50)
+            print("1. Add Expense")
+            print("2. View Expenses")
+            print("3. Delete Expense")
+            print("4. Edit Expense")
+            print("5. Search Expenses")
+            print("6. Summary Dashboard")
+            print("7. Export to CSV")
+            print("8. Save")
+            print("9. Exit")
+            print("="*50)
+
+            choice = input("Enter choice (1-9): ").strip()
+
+            if choice == "1":
+                self.add_expense()
+            elif choice == "2":
+                self.view_expenses()
+            elif choice == "3":
+                self.delete_expense()
+            elif choice == "4":
+                self.edit_expense()
+            elif choice == "5":
+                self.search_expenses()
+            elif choice == "6":
+                self.summary_dashboard()
+            elif choice == "7":
+                self.export_to_csv()
+            elif choice == "8":
+                self.save()
+            elif choice == "9":
+                self.save()
+                print("👋 Thanks for using the Expense Tracker!")
+                break
             else:
-                print(f"\nFound {len(results)} expense(s) on {date_str}:")
-                for i in results:
-                    print_expense(i)
-        except ValueError:
-            print("Invalid date format! Use YYYY-MM-DD")
+                print("❌ Invalid choice.")
 
-    elif search_choice == "4":
-        start_str = input("Enter start date (YYYY-MM-DD): ").strip()
-        end_str = input("Enter end date (YYYY-MM-DD): ").strip()
+    def export_to_csv(self):
+        if not self.expense:
+            print("📭 No expenses to export.")
+            return
+        name = input("Filename (default: expenses.csv): ").strip() or "expenses.csv"
         try:
-            start = datetime.strptime(start_str, "%Y-%m-%d")
-            end = datetime.strptime(end_str, "%Y-%m-%d")
-            results = [i for i in expense if start <= datetime.strptime(i["date"], "%Y-%m-%d") <= end]
-            if not results:
-                print(f'No expenses between {start_str} and {end_str}')
-            else:
-                print(f"\nFound {len(results)} expense(s) from {start_str} to {end_str}:")
-                for i in results:
-                    print_expense(i)
-        except ValueError:
-            print("Invalid date format! Use YYYY-MM-DD")
-
-    elif search_choice == "5":
-        print("\nAll Expenses:")
-        for i in expense:
-            print_expense(i)
-    else:
-        print("Invalid choice.")
-        return
+            with open(name, "w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=["amount", "category", "description", "date"])
+                writer.writeheader()
+                for item in self.expense:
+                    writer.writerow({
+                        "amount": item["amount"],
+                        "category": item["category"],
+                        "description": item["description"],
+                        "date": item["date"].strftime(DATE_FORMAT)
+                    })
+            print(f"✅ Exported {len(self.expense)} expenses to {name}")
+        except Exception as e:
+            print(f"❌ Export failed: {e}")
 
 
-def summary_dashboard():
-    if not expense:
-        print("No expenses found. Add some first!")
-        return
-
-    total = sum(i["amount"] for i in expense)
-    if total == 0:
-        print("No spending yet.")
-        return
-
-    highest = max(expense, key=lambda x: x["amount"])
-    lowest = min(expense, key=lambda x: x["amount"])
-    average = total / len(expense)
-
-    cat_counts = Counter(i["category"] for i in expense)
-    most_common = cat_counts.most_common(1)[0]
-
-    print("\n" + "=" * 40)
-    print("===== EXPENSE SUMMARY DASHBOARD =====")
-    print("=" * 40)
-    print(f"Total number of expenses: {len(expense)}")
-    print(f"Total spending: ₹{total:,.2f}")
-    print(f"Average spending per expense: ₹{average:,.2f}")
-    print(f"Lowest expense: ₹{lowest['amount']} ({lowest['category']})")
-    print(f"Highest expense: ₹{highest['amount']} ({highest['category']})")
-    print(f"Most common category: {most_common[0]} ({most_common[1]} times)")
-    print("=" * 40)
-
-
-def print_expense(i):
-    print(f"  Expense No. {expense.index(i) + 1}")
-    print(f"  Amount: {i['amount']}")
-    print(f"  Category: {i['category']}")
-    print(f"  Description: {i['description']}")
-    print(f"  Date: {i.get('date', 'No date')}")
-    print("-" * 40)
-
-
-def export_to_csv():
-    if not expense:
-        print("No expense found.")
-        return
-    file_name = input("Enter file name to save (default: expense.csv): ").strip() or "expense.csv"
-
-    try:
-        with open(file_name, "w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=["amount", "category", "description", "date"])
-            writer.writeheader()
-            writer.writerows(expense)
-
-        print(f"✅ Successfully exported {len(expense)} expenses to {file_name}")
-    except Exception as e:
-        print(f"Error exporting: {e}")
-
-
-while True:
-    print("\n===== EXPENSE TRACKER =====")
-    print("1. Add Expense")
-    print("2. View Expense")
-    print("3. Delete")
-    print("4. Total spend")
-    print("5. Highest spend")
-    print("6. Edit Expense")
-    print("7. Search Expenses")
-    print("8. Summary Dashboard")
-    print("9. Load expenses")
-    print("10. Save expenses")
-    print("11. Export to CSV")
-    print("12. Exit")
-
-    choice = input("Enter your choice: ").strip()
-
-    if choice == "1":
-        add_expense()
-    elif choice == "2":
-        view_expenses()
-    elif choice == "3":
-        delete_expense()
-    elif choice == "4":
-        total_spending()
-    elif choice == "5":
-        highest_expense()
-    elif choice == "6":
-        edit_expense()
-    elif choice == "7":
-        search_expenses()
-    elif choice == "8":
-        summary_dashboard()
-    elif choice == "9":
-        load_expenses()
-    elif choice == "10":
-        save_expenses()
-    elif choice == "11":
-        export_to_csv()
-    elif choice == "12":
-        print("Thanks for using the Expense Tracker!")
-        break
-    else:
-        print("Invalid choice")
+# ====================== RUN ======================
+if __name__ == "__main__":
+    tracker = ExpenseTracker()
+    tracker.run()
