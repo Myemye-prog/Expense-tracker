@@ -2,101 +2,121 @@
   {
     "amount": 250,
     "category": "Food",
-    "description": "Lunch at restaurant"
+    "description": "Lunch at restaurant",
+    "date": "01-09-2026"
   },
   {
     "amount": 120,
     "category": "Transport",
-    "description": "Bus ticket"
+    "description": "Bus ticket",
+    "date": "31-08-2026"
   },
   {
     "amount": 850,
     "category": "Shopping",
-    "description": "New pair of shoes"
+    "description": "New pair of shoes",
+    "date": "30-08-2026"
   },
   {
     "amount": 500,
     "category": "Groceries",
-    "description": "Weekly grocery shopping"
+    "description": "Weekly grocery shopping",
+    "date": "29-08-2026"
   },
   {
     "amount": 75,
     "category": "Food",
-    "description": "Morning coffee and snacks"
+    "description": "Morning coffee and snacks",
+    "date": "28-08-2026"
   },
   {
     "amount": 1500,
     "category": "Bills",
-    "description": "Electricity bill"
+    "description": "Electricity bill",
+    "date": "27-08-2026"
   },
   {
     "amount": 300,
     "category": "Entertainment",
-    "description": "Movie tickets"
+    "description": "Movie tickets",
+    "date": "26-08-2026"
   },
   {
     "amount": 200,
     "category": "Transport",
-    "description": "Auto fare"
+    "description": "Auto fare",
+    "date": "25-08-2026"
   },
   {
     "amount": 450,
     "category": "Food",
-    "description": "Dinner with friends"
+    "description": "Dinner with friends",
+    "date": "24-08-2026"
   },
   {
     "amount": 999,
     "category": "Shopping",
-    "description": "New backpack"
+    "description": "New backpack",
+    "date": "23-08-2026"
   },
   {
     "amount": 350,
     "category": "Health",
-    "description": "Pharmacy purchase"
+    "description": "Pharmacy purchase",
+    "date": "22-08-2026"
   },
   {
     "amount": 600,
     "category": "Groceries",
-    "description": "Vegetables and fruits"
+    "description": "Vegetables and fruits",
+    "date": "21-08-2026"
   },
   {
     "amount": 199,
     "category": "Entertainment",
-    "description": "Music streaming subscription"
+    "description": "Music streaming subscription",
+    "date": "20-08-2026"
   },
   {
     "amount": 1000,
     "category": "Education",
-    "description": "Programming course"
+    "description": "Programming course",
+    "date": "19-08-2026"
   },
   {
     "amount": 180,
     "category": "Transport",
-    "description": "Petrol expense"
+    "description": "Petrol expense",
+    "date": "18-08-2026"
   },
   {
     "amount": 275,
     "category": "Food",
-    "description": "Pizza and soft drink"
+    "description": "Pizza and soft drink",
+    "date": "17-08-2026"
   },
   {
     "amount": 700,
     "category": "Bills",
-    "description": "Internet bill"
+    "description": "Internet bill",
+    "date": "16-08-2026"
   },
   {
     "amount": 450,
     "category": "Personal Care",
-    "description": "Haircut and grooming"
+    "description": "Haircut and grooming",
+    "date": "15-08-2026"
   },
   {
     "amount": 1250,
     "category": "Shopping",
-    "description": "Clothes purchase"
+    "description": "Clothes purchase",
+    "date": "14-08-2026"
   },
   {
     "amount": 300,
     "category": "Other",
-    "description": "Miscellaneous expenses"
+    "description": "Miscellaneous expenses",
+    "date": "13-08-2026"
   }
 ]
