@@ -8,57 +8,160 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        body { font-family: 'Inter', system_ui, sans-serif; }
-        .table-row:hover { background-color: #f8fafc; }
-        .expense-card { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
-        .expense-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); }
-        .modal { animation: modalPop 0.3s ease; }
-        @keyframes modalPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        .nav-link { position: relative; }
-        .nav-link:after { content: ''; position: absolute; width: 0; height: 2px; bottom: -2px; left: 0; background: #22c55e; transition: width 0.3s; }
-        .nav-link:hover:after { width: 100%; }
-        .amount-positive { color: #22c55e; }
-        .amount-negative { color: #ef4444; }
+        
+        body { 
+            font-family: 'Inter', system-ui, sans-serif; 
+            background: #09090b;
+        }
+
+        /* Smooth page transitions */
+        .tab {
+            animation: fadeSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .expense-card {
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            border: 1px solid transparent;
+        }
+        .expense-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.35), 0 8px 10px -6px rgb(0 0 0 / 0.25);
+            border-color: rgba(34, 197, 94, 0.25);
+        }
+
+        /* Modal */
+        .modal {
+            animation: modalPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.94) translateY(10px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Nav underline */
+        .nav-link {
+            position: relative;
+            transition: color 0.2s ease, background 0.2s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 6px;
+            left: 16px;
+            background: #22c55e;
+            transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            border-radius: 2px;
+        }
+        .nav-link:hover::after,
+        .nav-link.active-tab::after {
+            width: calc(100% - 32px);
+        }
+        .nav-link.active-tab {
+            color: #34d399;
+            background: rgba(34, 197, 94, 0.08);
+        }
+
+        /* Stat cards subtle glow */
+        .stat-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.35);
+        }
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Mobile sidebar */
+        .sidebar {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .sidebar-overlay {
+            transition: opacity 0.3s ease;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+        /* Focus rings */
+        input:focus, select:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+        }
     </style>
 </head>
 <body class="bg-zinc-950 text-zinc-200">
-    <div class="flex h-screen">
+    <div class="flex h-screen overflow-hidden">
+
+        <!-- Mobile Overlay -->
+        <div id="sidebar-overlay" 
+             class="sidebar-overlay fixed inset-0 bg-black/60 z-40 opacity-0 pointer-events-none lg:hidden"
+             onclick="toggleSidebar(false)"></div>
+
         <!-- Sidebar -->
-        <div class="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col">
-            <div class="p-6 border-b border-zinc-800 flex items-center gap-3">
-                <i class="fa-solid fa-wallet text-3xl text-emerald-500"></i>
-                <div>
-                    <h1 class="text-2xl font-bold tracking-tight">ExpenseTracker</h1>
-                    <p class="text-xs text-zinc-500">Personal Finance</p>
+        <div id="sidebar" 
+             class="sidebar fixed lg:static inset-y-0 left-0 z-50 w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col transform -translate-x-full lg:translate-x-0">
+            
+            <div class="p-6 border-b border-zinc-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 flex items-center justify-center">
+                        <i class="fa-solid fa-wallet text-xl text-emerald-400"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight text-white">ExpenseTracker</h1>
+                        <p class="text-[11px] text-zinc-500 font-medium">Personal Finance</p>
+                    </div>
                 </div>
+                <button onclick="toggleSidebar(false)" class="lg:hidden w-9 h-9 rounded-xl hover:bg-zinc-800 flex items-center justify-center text-zinc-400">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
             
             <div class="p-4 flex-1 overflow-y-auto">
-                <div onclick="switchTab(0)" class="nav-link flex items-center gap-3 px-4 py-3 hover:bg-zinc-800 rounded-xl cursor-pointer mb-1 active-tab" id="nav-0">
-                    <i class="fa-solid fa-house w-5"></i>
+                <div onclick="switchTab(0); toggleSidebar(false)" class="nav-link flex items-center gap-3 px-4 py-3.5 hover:bg-zinc-800/80 rounded-2xl cursor-pointer mb-1.5 active-tab" id="nav-0">
+                    <i class="fa-solid fa-house w-5 text-center"></i>
                     <span class="font-medium">Dashboard</span>
                 </div>
-                <div onclick="switchTab(1)" class="nav-link flex items-center gap-3 px-4 py-3 hover:bg-zinc-800 rounded-xl cursor-pointer mb-1" id="nav-1">
-                    <i class="fa-solid fa-plus w-5"></i>
+                <div onclick="switchTab(1); toggleSidebar(false)" class="nav-link flex items-center gap-3 px-4 py-3.5 hover:bg-zinc-800/80 rounded-2xl cursor-pointer mb-1.5" id="nav-1">
+                    <i class="fa-solid fa-plus w-5 text-center"></i>
                     <span class="font-medium">Add Expense</span>
                 </div>
-                <div onclick="switchTab(2)" class="nav-link flex items-center gap-3 px-4 py-3 hover:bg-zinc-800 rounded-xl cursor-pointer mb-1" id="nav-2">
-                    <i class="fa-solid fa-list w-5"></i>
+                <div onclick="switchTab(2); toggleSidebar(false)" class="nav-link flex items-center gap-3 px-4 py-3.5 hover:bg-zinc-800/80 rounded-2xl cursor-pointer mb-1.5" id="nav-2">
+                    <i class="fa-solid fa-list w-5 text-center"></i>
                     <span class="font-medium">All Expenses</span>
                 </div>
-                <div onclick="switchTab(3)" class="nav-link flex items-center gap-3 px-4 py-3 hover:bg-zinc-800 rounded-xl cursor-pointer mb-1" id="nav-3">
-                    <i class="fa-solid fa-magnifying-glass w-5"></i>
+                <div onclick="switchTab(3); toggleSidebar(false)" class="nav-link flex items-center gap-3 px-4 py-3.5 hover:bg-zinc-800/80 rounded-2xl cursor-pointer mb-1.5" id="nav-3">
+                    <i class="fa-solid fa-magnifying-glass w-5 text-center"></i>
                     <span class="font-medium">Search</span>
                 </div>
-                <div onclick="switchTab(4)" class="nav-link flex items-center gap-3 px-4 py-3 hover:bg-zinc-800 rounded-xl cursor-pointer" id="nav-4">
-                    <i class="fa-solid fa-chart-pie w-5"></i>
+                <div onclick="switchTab(4); toggleSidebar(false)" class="nav-link flex items-center gap-3 px-4 py-3.5 hover:bg-zinc-800/80 rounded-2xl cursor-pointer" id="nav-4">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
                     <span class="font-medium">Export</span>
                 </div>
             </div>
 
             <div class="p-4 border-t border-zinc-800 text-xs text-zinc-500 flex items-center justify-between">
-                <div>© 2026</div>
-                <button onclick="exportCSV()" class="flex items-center gap-2 hover:text-emerald-400">
+                <div class="font-medium">© 2026</div>
+                <button onclick="exportCSV()" class="flex items-center gap-2 hover:text-emerald-400 transition-colors">
                     <i class="fa-solid fa-download"></i>
                     <span>Export CSV</span>
                 </button>
@@ -66,81 +169,91 @@
         </div>
 
         <!-- Main Content -->
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex-1 flex flex-col overflow-hidden min-w-0">
             <!-- Top Bar -->
-            <div class="h-16 bg-zinc-900 border-b border-zinc-800 px-8 flex items-center justify-between">
-                <div class="flex items-center gap-4">
-                    <h2 id="page-title" class="text-2xl font-semibold text-white">Dashboard</h2>
+            <div class="h-16 bg-zinc-900/80 backdrop-blur-md border-b border-zinc-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar(true)" class="lg:hidden w-10 h-10 rounded-xl hover:bg-zinc-800 flex items-center justify-center text-zinc-300">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <h2 id="page-title" class="text-xl sm:text-2xl font-semibold text-white tracking-tight">Dashboard</h2>
                 </div>
-                <div class="flex items-center gap-6">
-                    <div class="flex items-center gap-2 bg-zinc-800 rounded-2xl px-4 py-1.5 text-sm">
-                        <i class="fa-solid fa-circle text-emerald-500"></i>
+                <div class="flex items-center gap-3 sm:gap-5">
+                    <div class="hidden sm:flex items-center gap-2 bg-zinc-800/80 rounded-2xl px-4 py-1.5 text-sm border border-zinc-700/50">
+                        <i class="fa-solid fa-circle text-emerald-500 text-[8px]"></i>
                         <span id="current-balance" class="font-medium">₹0</span>
                     </div>
-                    <button onclick="addExpenseModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-2 rounded-2xl flex items-center gap-2 font-medium">
+                    <button onclick="addExpenseModal()" class="btn-primary bg-emerald-600 hover:bg-emerald-500 text-white px-4 sm:px-6 py-2.5 rounded-2xl flex items-center gap-2 font-medium text-sm sm:text-base">
                         <i class="fa-solid fa-plus"></i>
-                        <span>Add Expense</span>
+                        <span class="hidden sm:inline">Add Expense</span>
                     </button>
                 </div>
             </div>
 
             <!-- Tab Content -->
-            <div id="content" class="flex-1 overflow-auto p-8">
+            <div id="content" class="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
 
                 <!-- DASHBOARD TAB -->
                 <div id="tab-0" class="tab">
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                        <!-- Cards -->
-                        <div class="bg-zinc-900 rounded-3xl p-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+                        <div class="stat-card bg-zinc-900 rounded-3xl p-5 sm:p-6 border border-zinc-800/80">
                             <div class="flex justify-between items-start">
                                 <div>
-                                    <p class="text-zinc-400 text-sm">Total Expenses</p>
-                                    <p id="total-expenses" class="text-4xl font-bold mt-2">₹0</p>
+                                    <p class="text-zinc-400 text-sm font-medium">Total Expenses</p>
+                                    <p id="total-expenses" class="text-3xl sm:text-4xl font-bold mt-2 tracking-tight">₹0</p>
                                 </div>
-                                <i class="fa-solid fa-receipt text-4xl text-emerald-500/20"></i>
+                                <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-receipt text-xl text-emerald-400/70"></i>
+                                </div>
                             </div>
                         </div>
-                        <div class="bg-zinc-900 rounded-3xl p-6">
+                        <div class="stat-card bg-zinc-900 rounded-3xl p-5 sm:p-6 border border-zinc-800/80">
                             <div class="flex justify-between items-start">
                                 <div>
-                                    <p class="text-zinc-400 text-sm">Highest Expense</p>
-                                    <p id="highest-expense" class="text-4xl font-bold mt-2">₹0</p>
+                                    <p class="text-zinc-400 text-sm font-medium">Highest Expense</p>
+                                    <p id="highest-expense" class="text-3xl sm:text-4xl font-bold mt-2 tracking-tight">₹0</p>
                                 </div>
-                                <i class="fa-solid fa-trophy text-4xl text-amber-500/20"></i>
+                                <div class="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-trophy text-xl text-amber-400/70"></i>
+                                </div>
                             </div>
                         </div>
-                        <div class="bg-zinc-900 rounded-3xl p-6">
+                        <div class="stat-card bg-zinc-900 rounded-3xl p-5 sm:p-6 border border-zinc-800/80">
                             <div class="flex justify-between items-start">
                                 <div>
-                                    <p class="text-zinc-400 text-sm">Lowest Expense</p>
-                                    <p id="lowest-expense" class="text-4xl font-bold mt-2">₹0</p>
+                                    <p class="text-zinc-400 text-sm font-medium">Lowest Expense</p>
+                                    <p id="lowest-expense" class="text-3xl sm:text-4xl font-bold mt-2 tracking-tight">₹0</p>
                                 </div>
-                                <i class="fa-solid fa-arrow-down text-4xl text-rose-500/20"></i>
+                                <div class="w-12 h-12 rounded-2xl bg-rose-500/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-arrow-down text-xl text-rose-400/70"></i>
+                                </div>
                             </div>
                         </div>
-                        <div class="bg-zinc-900 rounded-3xl p-6">
+                        <div class="stat-card bg-zinc-900 rounded-3xl p-5 sm:p-6 border border-zinc-800/80">
                             <div class="flex justify-between items-start">
                                 <div>
-                                    <p class="text-zinc-400 text-sm">Most Common Category</p>
-                                    <p id="most-category" class="text-4xl font-bold mt-2">—</p>
+                                    <p class="text-zinc-400 text-sm font-medium">Most Common Category</p>
+                                    <p id="most-category" class="text-3xl sm:text-4xl font-bold mt-2 tracking-tight">—</p>
                                 </div>
-                                <i class="fa-solid fa-chart-simple text-4xl text-blue-500/20"></i>
+                                <div class="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center">
+                                    <i class="fa-solid fa-chart-simple text-xl text-blue-400/70"></i>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
-                        <div class="bg-zinc-900 rounded-3xl p-6">
-                            <h3 class="font-semibold mb-4 flex items-center gap-2">
-                                <i class="fa-solid fa-chart-line"></i>
+                    <div class="mt-6 sm:mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+                        <div class="bg-zinc-900 rounded-3xl p-5 sm:p-6 border border-zinc-800/80">
+                            <h3 class="font-semibold mb-4 flex items-center gap-2 text-white">
+                                <i class="fa-solid fa-chart-line text-emerald-400"></i>
                                 Spending Trend (Last 7 Days)
                             </h3>
-                            <div id="chart" class="h-64 bg-zinc-950 rounded-2xl flex items-center justify-center text-zinc-500">
+                            <div id="chart" class="h-56 sm:h-64 bg-zinc-950/80 rounded-2xl flex items-center justify-center text-zinc-500 border border-zinc-800/50">
                                 Chart will load here (demo only)
                             </div>
                         </div>
-                        <div class="bg-zinc-900 rounded-3xl p-6">
-                            <h3 class="font-semibold mb-4">Recent Expenses</h3>
+                        <div class="bg-zinc-900 rounded-3xl p-5 sm:p-6 border border-zinc-800/80">
+                            <h3 class="font-semibold mb-4 text-white">Recent Expenses</h3>
                             <div id="recent-list" class="space-y-3"></div>
                         </div>
                     </div>
@@ -148,16 +261,18 @@
 
                 <!-- ADD EXPENSE TAB -->
                 <div id="tab-1" class="tab hidden">
-                    <div class="max-w-md mx-auto bg-zinc-900 rounded-3xl p-8">
-                        <h3 class="text-xl font-semibold mb-6">Add New Expense</h3>
-                        <form id="add-form" class="space-y-6">
+                    <div class="max-w-md mx-auto bg-zinc-900 rounded-3xl p-6 sm:p-8 border border-zinc-800/80 shadow-xl">
+                        <h3 class="text-xl font-semibold mb-6 text-white">Add New Expense</h3>
+                        <form id="add-form" class="space-y-5">
                             <div>
-                                <label class="block text-sm text-zinc-400 mb-2">Amount (₹)</label>
-                                <input id="amount" type="number" step="0.01" required class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4 focus:outline-none focus:border-emerald-500">
+                                <label class="block text-sm text-zinc-400 mb-2 font-medium">Amount (₹)</label>
+                                <input id="amount" type="number" step="0.01" required 
+                                    class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                             </div>
                             <div>
-                                <label class="block text-sm text-zinc-400 mb-2">Category</label>
-                                <select id="category" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4 focus:outline-none focus:border-emerald-500">
+                                <label class="block text-sm text-zinc-400 mb-2 font-medium">Category</label>
+                                <select id="category" 
+                                    class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors appearance-none">
                                     <option value="">Select category</option>
                                     <option value="Food">Food</option>
                                     <option value="Transport">Transport</option>
@@ -172,64 +287,79 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-sm text-zinc-400 mb-2">Description</label>
-                                <input id="description" type="text" placeholder="Lunch at restaurant" required class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4 focus:outline-none focus:border-emerald-500">
+                                <label class="block text-sm text-zinc-400 mb-2 font-medium">Description</label>
+                                <input id="description" type="text" placeholder="Lunch at restaurant" required 
+                                    class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                             </div>
                             <div>
-                                <label class="block text-sm text-zinc-400 mb-2">Date</label>
-                                <input id="date" type="date" required class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4 focus:outline-none focus:border-emerald-500">
+                                <label class="block text-sm text-zinc-400 mb-2 font-medium">Date</label>
+                                <input id="date" type="date" required 
+                                    class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                             </div>
-                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-2xl font-semibold text-lg">Add Expense</button>
+                            <button type="submit" class="btn-primary w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-2xl font-semibold text-lg mt-2">
+                                Add Expense
+                            </button>
                         </form>
                     </div>
                 </div>
 
                 <!-- ALL EXPENSES TAB -->
                 <div id="tab-2" class="tab hidden">
-                    <div class="flex justify-between items-center mb-6">
-                        <h3 class="text-xl font-semibold">All Expenses</h3>
-                        <input id="search-input" onkeyup="filterExpenses()" placeholder="Search description..." class="bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-3 w-80 focus:outline-none">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+                        <h3 class="text-xl font-semibold text-white">All Expenses</h3>
+                        <input id="search-input" onkeyup="filterExpenses()" placeholder="Search description..." 
+                            class="bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3 w-full sm:w-80 focus:border-emerald-500 transition-colors">
                     </div>
-                    <div id="expenses-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    <div id="expenses-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6"></div>
                 </div>
 
                 <!-- SEARCH TAB -->
                 <div id="tab-3" class="tab hidden">
                     <div class="max-w-2xl mx-auto">
-                        <div class="bg-zinc-900 rounded-3xl p-8">
-                            <h3 class="text-xl font-semibold mb-6">Advanced Search</h3>
-                            <div class="grid grid-cols-2 gap-6">
+                        <div class="bg-zinc-900 rounded-3xl p-6 sm:p-8 border border-zinc-800/80 shadow-xl">
+                            <h3 class="text-xl font-semibold mb-6 text-white">Advanced Search</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div>
-                                    <label class="block text-sm text-zinc-400 mb-2">Category</label>
-                                    <input id="search-category" placeholder="Food, Transport..." class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4">
+                                    <label class="block text-sm text-zinc-400 mb-2 font-medium">Category</label>
+                                    <input id="search-category" placeholder="Food, Transport..." 
+                                        class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                                 </div>
                                 <div>
-                                    <label class="block text-sm text-zinc-400 mb-2">Description Keyword</label>
-                                    <input id="search-keyword" placeholder="Lunch..." class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4">
-                                </div>
-                            </div>
-                            <div class="mt-6 grid grid-cols-2 gap-6">
-                                <div>
-                                    <label class="block text-sm text-zinc-400 mb-2">From Date</label>
-                                    <input id="search-start" type="date" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4">
-                                </div>
-                                <div>
-                                    <label class="block text-sm text-zinc-400 mb-2">To Date</label>
-                                    <input id="search-end" type="date" class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-5 py-4">
+                                    <label class="block text-sm text-zinc-400 mb-2 font-medium">Description Keyword</label>
+                                    <input id="search-keyword" placeholder="Lunch..." 
+                                        class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                                 </div>
                             </div>
-                            <button onclick="performSearch()" class="mt-8 w-full bg-white text-black py-4 rounded-2xl font-semibold">Search Expenses</button>
+                            <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                <div>
+                                    <label class="block text-sm text-zinc-400 mb-2 font-medium">From Date</label>
+                                    <input id="search-start" type="date" 
+                                        class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-zinc-400 mb-2 font-medium">To Date</label>
+                                    <input id="search-end" type="date" 
+                                        class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
+                                </div>
+                            </div>
+                            <button onclick="performSearch()" 
+                                class="mt-8 w-full bg-white text-black hover:bg-zinc-100 py-4 rounded-2xl font-semibold transition-all active:scale-[0.98]">
+                                Search Expenses
+                            </button>
                         </div>
                     </div>
                 </div>
 
                 <!-- EXPORT TAB -->
                 <div id="tab-4" class="tab hidden">
-                    <div class="max-w-md mx-auto bg-zinc-900 rounded-3xl p-8 text-center">
-                        <i class="fa-solid fa-file-csv text-6xl text-emerald-500 mb-6"></i>
-                        <h3 class="text-2xl font-semibold mb-2">Export All Expenses</h3>
+                    <div class="max-w-md mx-auto bg-zinc-900 rounded-3xl p-8 sm:p-10 text-center border border-zinc-800/80 shadow-xl">
+                        <div class="w-20 h-20 mx-auto rounded-3xl bg-emerald-500/10 flex items-center justify-center mb-6">
+                            <i class="fa-solid fa-file-csv text-4xl text-emerald-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-semibold mb-2 text-white">Export All Expenses</h3>
                         <p class="text-zinc-400 mb-8">Download everything as a CSV file for Excel or Google Sheets</p>
-                        <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-500 w-full py-5 rounded-2xl text-lg font-medium flex items-center justify-center gap-3">
+                        <button onclick="exportCSV()" 
+                            class="btn-primary bg-emerald-600 hover:bg-emerald-500 w-full py-5 rounded-2xl text-lg font-medium flex items-center justify-center gap-3">
                             <i class="fa-solid fa-download"></i>
                             Export to CSV
                         </button>
@@ -240,31 +370,42 @@
     </div>
 
     <!-- Edit Modal -->
-    <div id="edit-modal" onclick="if(event.target.id==='edit-modal') hideEditModal()" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-        <div class="modal bg-zinc-900 rounded-3xl w-full max-w-lg mx-4 overflow-hidden">
-            <div class="p-8">
-                <h3 class="text-xl font-semibold mb-6">Edit Expense</h3>
-                <form id="edit-form" class="space-y-6">
+    <div id="edit-modal" onclick="if(event.target.id==='edit-modal') hideEditModal()" 
+         class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="modal bg-zinc-900 rounded-3xl w-full max-w-lg overflow-hidden border border-zinc-800 shadow-2xl">
+            <div class="p-6 sm:p-8">
+                <h3 class="text-xl font-semibold mb-6 text-white">Edit Expense</h3>
+                <form id="edit-form" class="space-y-5">
                     <input type="hidden" id="edit-id">
                     <div>
-                        <label class="block text-sm text-zinc-400 mb-2">Amount</label>
-                        <input id="edit-amount" type="number" step="0.01" required class="w-full bg-zinc-800 rounded-2xl px-5 py-4">
+                        <label class="block text-sm text-zinc-400 mb-2 font-medium">Amount</label>
+                        <input id="edit-amount" type="number" step="0.01" required 
+                            class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                     </div>
                     <div>
-                        <label class="block text-sm text-zinc-400 mb-2">Category</label>
-                        <input id="edit-category" type="text" required class="w-full bg-zinc-800 rounded-2xl px-5 py-4">
+                        <label class="block text-sm text-zinc-400 mb-2 font-medium">Category</label>
+                        <input id="edit-category" type="text" required 
+                            class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                     </div>
                     <div>
-                        <label class="block text-sm text-zinc-400 mb-2">Description</label>
-                        <input id="edit-description" type="text" required class="w-full bg-zinc-800 rounded-2xl px-5 py-4">
+                        <label class="block text-sm text-zinc-400 mb-2 font-medium">Description</label>
+                        <input id="edit-description" type="text" required 
+                            class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                     </div>
                     <div>
-                        <label class="block text-sm text-zinc-400 mb-2">Date</label>
-                        <input id="edit-date" type="date" required class="w-full bg-zinc-800 rounded-2xl px-5 py-4">
+                        <label class="block text-sm text-zinc-400 mb-2 font-medium">Date</label>
+                        <input id="edit-date" type="date" required 
+                            class="w-full bg-zinc-800/80 border border-zinc-700 rounded-2xl px-5 py-3.5 focus:border-emerald-500 transition-colors">
                     </div>
-                    <div class="flex gap-4">
-                        <button type="button" onclick="hideEditModal()" class="flex-1 py-4 rounded-2xl border border-zinc-700">Cancel</button>
-                        <button type="submit" class="flex-1 py-4 bg-emerald-600 rounded-2xl">Save Changes</button>
+                    <div class="flex gap-3 pt-2">
+                        <button type="button" onclick="hideEditModal()" 
+                            class="flex-1 py-3.5 rounded-2xl border border-zinc-700 hover:bg-zinc-800 transition-colors font-medium">
+                            Cancel
+                        </button>
+                        <button type="submit" 
+                            class="btn-primary flex-1 py-3.5 bg-emerald-600 hover:bg-emerald-500 rounded-2xl font-medium">
+                            Save Changes
+                        </button>
                     </div>
                 </form>
             </div>
@@ -281,13 +422,16 @@
         // Load from JSON
         async function loadExpenses() {
             try {
-                const res = await fetch('expense.json');
-                if (res.ok) {
-                    expenses = await res.json();
-                } else {
-                    expenses = [];
+                const res = await fetch('/api/expenses');
+
+                if (!res.ok) {
+                    throw new Error('Failed to load expenses');
                 }
+
+                expenses = await res.json();
+
             } catch (e) {
+                console.error('Could not load expenses:', e);
                 expenses = [];
             }
         }
@@ -328,11 +472,11 @@
             recentContainer.innerHTML = '';
             expenses.slice(0, 5).forEach(exp => {
                 const div = document.createElement('div');
-                div.className = 'flex justify-between items-center bg-zinc-800 rounded-2xl p-4';
+                div.className = 'flex justify-between items-center bg-zinc-800/60 rounded-2xl p-4 border border-zinc-700/40 transition-colors hover:bg-zinc-800';
                 div.innerHTML = `
                     <div>
-                        <div class="font-medium">${exp.description}</div>
-                        <div class="text-xs text-zinc-500">${exp.category} • ${exp.date}</div>
+                        <div class="font-medium text-white">${exp.description}</div>
+                        <div class="text-xs text-zinc-500 mt-0.5">${exp.category} • ${exp.date}</div>
                     </div>
                     <div class="text-emerald-400 font-semibold">${formatCurrency(exp.amount)}</div>
                 `;
@@ -345,25 +489,25 @@
             container.innerHTML = '';
 
             if (filteredExpenses.length === 0) {
-                container.innerHTML = `<p class="col-span-full text-center py-12 text-zinc-500">No expenses found</p>`;
+                container.innerHTML = `<p class="col-span-full text-center py-16 text-zinc-500">No expenses found</p>`;
                 return;
             }
 
             filteredExpenses.forEach(exp => {
                 const div = document.createElement('div');
-                div.className = `expense-card bg-zinc-900 rounded-3xl p-6`;
+                div.className = `expense-card bg-zinc-900 rounded-3xl p-5 sm:p-6 border border-zinc-800/80`;
                 div.innerHTML = `
-                    <div class="flex justify-between">
-                        <div class="font-semibold text-lg">${exp.description}</div>
-                        <div class="text-emerald-400 font-bold text-xl">${formatCurrency(exp.amount)}</div>
+                    <div class="flex justify-between items-start gap-3">
+                        <div class="font-semibold text-lg text-white leading-snug">${exp.description}</div>
+                        <div class="text-emerald-400 font-bold text-xl whitespace-nowrap">${formatCurrency(exp.amount)}</div>
                     </div>
                     <div class="mt-4 flex justify-between text-sm">
-                        <span class="text-zinc-400">${exp.category}</span>
-                        <span class="text-zinc-400">${exp.date}</span>
+                        <span class="text-zinc-400 bg-zinc-800/60 px-2.5 py-1 rounded-lg">${exp.category}</span>
+                        <span class="text-zinc-500">${exp.date}</span>
                     </div>
-                    <div class="mt-6 flex gap-3">
-                        <button onclick="editExpense(${expenses.indexOf(exp)})" class="flex-1 py-3 text-sm font-medium border border-zinc-700 hover:bg-zinc-800 rounded-2xl">Edit</button>
-                        <button onclick="deleteExpense(${expenses.indexOf(exp)})" class="flex-1 py-3 text-sm font-medium text-rose-400 hover:bg-zinc-800 rounded-2xl">Delete</button>
+                    <div class="mt-5 flex gap-3">
+                        <button onclick="editExpense(${expenses.indexOf(exp)})" class="flex-1 py-2.5 text-sm font-medium border border-zinc-700 hover:bg-zinc-800 rounded-2xl transition-colors">Edit</button>
+                        <button onclick="deleteExpense(${expenses.indexOf(exp)})" class="flex-1 py-2.5 text-sm font-medium text-rose-400 hover:bg-rose-500/10 rounded-2xl transition-colors">Delete</button>
                     </div>
                 `;
                 container.appendChild(div);
@@ -481,8 +625,8 @@
             document.getElementById(`tab-${n}`).classList.remove('hidden');
 
             document.querySelectorAll('.nav-link').forEach((el, i) => {
-                if (i === n) el.classList.add('active-tab', 'text-emerald-500');
-                else el.classList.remove('active-tab', 'text-emerald-500');
+                if (i === n) el.classList.add('active-tab');
+                else el.classList.remove('active-tab');
             });
 
             document.getElementById('page-title').textContent = 
@@ -495,6 +639,21 @@
             switchTab(1);
         }
 
+        // Mobile sidebar toggle
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+                overlay.classList.add('opacity-100');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                overlay.classList.remove('opacity-100');
+            }
+        }
+
         // Initialize
         window.onload = async () => {
             await loadExpenses();
@@ -503,7 +662,6 @@
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('date').value = today;
             
-            // Tailwind script already loaded via CDN
             console.log('%cExpense Tracker HTML ready! 🎉', 'color:#22c55e; font-weight:bold');
         };
 
